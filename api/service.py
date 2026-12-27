@@ -32,6 +32,11 @@ from labels import cap_rul, health_score, health_stage
 from models.heads import HEALTH_MAX
 from models.inference import Predictor, window_from_rows
 
+# oneDNN's LSTM cannot run a batch of one on Linux ("could not create a primitive", seen with
+# torch 2.16 on aarch64), and a card is a batch of one. The models are small, so the plain CPU
+# path costs nothing. Set once for the process: a per-call switch would race between requests.
+torch.backends.mkldnn.enabled = False
+
 DEFAULT_RUN = os.path.join(config.ARTIFACTS_DIR, "runs", "attention_real")
 DATA_DIR = os.path.join(config.ARTIFACTS_DIR, "data")
 MODES = ("stuck", "noise", "dead")

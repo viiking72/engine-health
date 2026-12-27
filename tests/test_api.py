@@ -272,6 +272,14 @@ def test_bundled_model_serves_the_whole_test_fleet():
         assert all(r["val"] is not None for r in runs)
 
 
+def test_onednn_is_off_so_a_single_window_runs_on_linux(client):
+    """A card is a batch of one, which oneDNN's LSTM rejects on Linux. Found in the container, not on a Mac."""
+    assert torch.backends.mkldnn.enabled is False
+    assert client.get("/api/engines/val/4/card", params={"cycle": 40}).status_code == 200
+    body = {"sensor": config.SENSORS[0], "mode": "dead", "cycle": 40}
+    assert client.post("/api/engines/val/4/simulate", json=body).status_code == 200
+
+
 def test_plain_makes_values_json_safe():
     out = plain({"a": np.float32(1.23456789), "b": np.array([1, 2]), "c": float("nan"), 3: np.bool_(True), "d": np.int64(7)})
     assert out == {"a": 1.2346, "b": [1, 2], "c": None, "3": True, "d": 7}
