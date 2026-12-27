@@ -1,7 +1,7 @@
 # API and demo frontend
 
 A FastAPI service over the trained model, and a small web page that shows what it returns.
-Both run locally. Nothing here changes the training or evaluation code.
+Both start with one command, locally or in a container. Nothing here changes the training or evaluation code.
 
 ## Run it
 
@@ -9,22 +9,59 @@ From the repo root:
 
 ```bash
 pip install -r requirements.txt -r api/requirements.txt
-
-python -m data.preprocess                              # once: writes artifacts/data/
-python -m models.train --model attention --data real   # once: the model the API serves
-python -m models.train --model cnn --data real         # optional: shown on the Model page
-python -m models.train --model cnn_lstm --data real    # optional: shown on the Model page
-
 uvicorn api.main:app --reload
 ```
 
 Open http://127.0.0.1:8000. The interactive API docs are at http://127.0.0.1:8000/docs.
 
+The FD001 files and the three trained models are in the repo, so a fresh clone runs
+without downloading or training anything. To retrain:
+
+```bash
+python -m data.preprocess                              # rebuilds artifacts/data/
+python -m models.train --model attention --data real   # the model the API serves
+python -m models.train --model cnn --data real         # shown on the Model page
+python -m models.train --model cnn_lstm --data real    # shown on the Model page
+```
+
 If the model or the data is missing, the page still loads and every `/api` route answers
 503 with the command to run.
 
-`data.preprocess` downloads FD001 from NASA. If that download is refused, put
-`train_FD001.txt`, `test_FD001.txt` and `RUL_FD001.txt` into `data/raw/` by hand and run it again.
+## Host it
+
+The `Dockerfile` at the repo root builds the whole app. Any host that builds from a
+Dockerfile works (Render, Railway, Fly.io, Cloud Run): point it at this repo and it will
+listen on the `PORT` the host sets.
+
+```bash
+docker build -t engine-health .
+docker run -p 8000:8000 engine-health
+```
+
+Without Docker, use these two commands as the build and start steps:
+
+```bash
+pip install torch --index-url https://download.pytorch.org/whl/cpu && pip install -r requirements.txt -r api/requirements.txt
+uvicorn api.main:app --host 0.0.0.0 --port $PORT
+```
+
+Health check path: `/api/status`. The first request to the Fleet and Model pages runs the
+model over every engine, so it takes a second or two; after that the results are cached
+in memory.
+
+### What is bundled
+
+`.gitignore` keeps data and model outputs out of git. These files are the exception, added
+with `git add -f` because the server reads them at start-up:
+
+```
+data/raw/train_FD001.txt, test_FD001.txt, RUL_FD001.txt     the dataset
+artifacts/data/scaler.json, val.npz                         the scaler and the held-out windows
+artifacts/runs/{attention,cnn,cnn_lstm}_real/               best.pt, history.csv, predictions.csv
+```
+
+The dataset is NASA's C-MAPSS turbofan degradation set, subset FD001 (Saxena and Goebel,
+NASA Prognostics Center of Excellence).
 
 ## The pages
 
@@ -59,6 +96,7 @@ web/app.js        the three views
 web/charts.js     the SVG charts (no libraries, no build step)
 web/styles.css    light and dark themes
 tests/test_api.py API tests on an untrained model, no dataset needed
+Dockerfile        the container a host builds
 ```
 
 ## Tests

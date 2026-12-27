@@ -3,6 +3,8 @@
 Skipped when the API's own packages (api/requirements.txt) are not installed.
 """
 
+import os
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -251,6 +253,23 @@ def test_frontend_is_served(client):
         assert client.get(path).status_code == 200
     assert 'from "/static/charts.js"' in client.get("/static/app.js").text
     assert client.get("/docs").status_code == 200
+
+
+def test_bundled_model_serves_the_whole_test_fleet():
+    """The files a host needs are in the repo: the app starts from them and scores all 100 test engines."""
+    from api.service import DEFAULT_RUN
+
+    if not os.path.exists(os.path.join(DEFAULT_RUN, "best.pt")):
+        pytest.skip("no trained model in artifacts/runs/attention_real")
+    with TestClient(create_app()) as c:
+        status = c.get("/api/status")
+        assert status.status_code == 200, status.text
+        assert {s["id"]: s["engines"] for s in status.json()["splits"]} == {"test": 100, "val": 20, "train": 80}
+        fleet = c.get("/api/fleet", params={"split": "test"}).json()
+        assert sum(fleet["counts"].values()) == 100
+        runs = c.get("/api/models").json()["runs"]
+        assert status.json()["model"]["run"] in [r["run"] for r in runs]
+        assert all(r["val"] is not None for r in runs)
 
 
 def test_plain_makes_values_json_safe():

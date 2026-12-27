@@ -1,0 +1,10 @@
+.git
+**/__pycache__
+.pytest_cache
+venv
+.venv
+# Only needed for training, not for serving
+artifacts/data/train.npz
+artifacts/data/test.npz
+artifacts/**/*.npy
+artifacts/runs/*_fake
