@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Engine health</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#fleet/test">Engine health</a>
+    <nav aria-label="Sections">
+      <a href="#fleet/test" data-nav="fleet">Fleet</a>
+      <a href="#engine" data-nav="engine">Engine</a>
+      <a href="#model" data-nav="model">Model</a>
+    </nav>
+    <span class="serving" id="serving" hidden></span>
+    <a class="docs" href="/docs">API docs</a>
+  </header>
+  <main id="view"><p class="state">Loading…</p></main>
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
